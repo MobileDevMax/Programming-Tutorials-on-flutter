@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
+
+void main() => runApp(CodeTutorialApp());
+
+class CodeTutorialApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Programming Tutorials',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: VideoListScreen(),
+    );
+  }
+}
+
+class VideoItem {
+  final String title;
+  final String description;
+  final String url;
+
+  VideoItem({
+    required this.title,
+    required this.description,
+    required this.url,
+  });
+}
+
+class VideoListScreen extends StatelessWidget {
+  final List<VideoItem> videos = [
+    VideoItem(
+      title: 'Flutter Basics',
+      description: 'Learn the basics of Flutter programming.',
+      url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+    ),
+    VideoItem(
+      title: 'Dart Programming',
+      description: 'Introduction to Dart language.',
+      url: 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_1mb.mp4',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Programming Tutorials'),
+      ),
+      body: ListView.builder(
+        itemCount: videos.length,
+        itemBuilder: (context, index) {
+          final video = videos[index];
+          return ListTile(
+            title: Text(video.title),
+            subtitle: Text(video.description),
+            trailing: Icon(Icons.play_arrow),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => VideoPlayerScreen(video: video)),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class VideoPlayerScreen extends StatefulWidget {
+  final VideoItem video;
+
+  VideoPlayerScreen({required this.video});
+
+  @override
+  _VideoPlayerScreenState createState() => _VideoPlayerScreenState();
+}
+
+class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
+  late VideoPlayerController _controller;
+  bool _isInitialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.network(widget.video.url)
+      ..initialize().then((_) {
+        setState(() {
+          _isInitialized = true;
+        });
+        _controller.play();
+      });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.video.title),
+      ),
+      body: Center(
+        child: _isInitialized
+            ? AspectRatio(
+                aspectRatio: _controller.value.aspectRatio,
+                child: VideoPlayer(_controller),
+              )
+            : CircularProgressIndicator(),
+      ),
+      floatingActionButton: _isInitialized
+          ? FloatingActionButton(
+              onPressed: () {
+                setState(() {
+                  if (_controller.value.isPlaying) {
+                    _controller.pause();
+                  } else {
+                    _controller.play();
+                  }
+                });
+              },
+              child: Icon(
+                  _controller.value.isPlaying ? Icons.pause : Icons.play_arrow),
+            )
+          : null,
+    );
+  }
+}
